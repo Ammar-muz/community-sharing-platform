@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { jsPDF } from 'jspdf';
 
 const money = minor => `LKR ${(minor / 100).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -55,6 +56,107 @@ function PaymentResultContent() {
   const successful = payment?.status === 'successful';
   const isDemo = payment?.provider === 'mock';
 
+  const downloadDemoSummary = () => {
+    if (!payment || !bookingSummary) return;
+
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const left = 18;
+      const right = pageWidth - left;
+      let y = 55;
+
+      doc.setFillColor(10, 22, 40);
+      doc.rect(0, 0, pageWidth, 43, 'F');
+      doc.setTextColor(165, 214, 167);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('DEMO TRANSACTION', left, 16);
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(20);
+      doc.text('Demo payment successful', left, 29);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+
+      const addSection = (title, rows) => {
+        if (y > pageHeight - 28) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.setTextColor(35, 91, 135);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.text(title, left, y);
+        y += 7;
+        doc.setFontSize(9);
+
+        rows.forEach(([label, value]) => {
+          const labelLines = doc.splitTextToSize(label, 55);
+          const valueLines = doc.splitTextToSize(String(value), right - left - 65);
+          const rowHeight = Math.max(labelLines.length, valueLines.length) * 4.5 + 4;
+          if (y + rowHeight > pageHeight - 18) {
+            doc.addPage();
+            y = 20;
+          }
+          doc.setDrawColor(220, 226, 232);
+          doc.line(left, y + rowHeight, right, y + rowHeight);
+          doc.setTextColor(95, 105, 115);
+          doc.setFont('helvetica', 'normal');
+          doc.text(labelLines, left, y + 3.5);
+          doc.setTextColor(25, 30, 35);
+          doc.text(valueLines, left + 65, y + 3.5);
+          y += rowHeight;
+        });
+        y += 7;
+      };
+
+      addSection('Payment details', [
+        ['Order reference', payment.merchantOrderId],
+        ['Purpose', payment.purpose.replaceAll('_', ' ')],
+        ['Payment amount', money(payment.amountMinor)]
+      ]);
+      addSection('Transaction details', [
+        ['Demo transaction reference', payment.providerTransactionRef || 'Verified'],
+        ['Paid at', payment.paidAt ? new Date(payment.paidAt).toLocaleString() : 'Confirmed']
+      ]);
+      addSection('Booking summary', [
+        ['Listing', bookingSummary.item?.title || 'Rental listing'],
+        ['Rental dates', `${new Date(bookingSummary.startDate).toLocaleDateString()} - ${new Date(bookingSummary.endDate).toLocaleDateString()}`],
+        ['Chargeable days', bookingSummary.chargeableDays],
+        ['Daily rental price', money(bookingSummary.dailyPriceMinor)],
+        ['Total rental amount', money(bookingSummary.totalAmountMinor)],
+        ['Amount paid to date', money(bookingSummary.amountPaidMinor)],
+        ['Remaining booking balance', bookingSummary.remainingBalanceMinor != null ? money(bookingSummary.remainingBalanceMinor) : 'Refreshing...']
+      ]);
+
+      const disclaimer = 'Demo transaction only. No real money was charged. This summary is not a payment receipt.';
+      const disclaimerLines = doc.splitTextToSize(disclaimer, right - left);
+      if (y + disclaimerLines.length * 5 + 8 > pageHeight - 18) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.setFillColor(255, 248, 225);
+      doc.roundedRect(left, y, right - left, disclaimerLines.length * 5 + 8, 2, 2, 'F');
+      doc.setTextColor(100, 75, 0);
+      doc.setFontSize(9);
+      doc.text(disclaimerLines, left + 4, y + 6);
+
+      const fileReference = String(payment.merchantOrderId || 'demo-transaction').replace(/[^a-zA-Z0-9_-]/g, '-');
+      const pdfBlob = doc.output('blob');
+      const downloadUrl = URL.createObjectURL(pdfBlob);
+      const downloadLink = document.createElement('a');
+      downloadLink.href = downloadUrl;
+      downloadLink.download = `${fileReference}-summary.pdf`;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    } catch (err) {
+      setError(`Unable to download the demo summary: ${err.message}`);
+    }
+  };
+
   return (
     <main className="payment-result-page">
       <section className="payment-result-card">
@@ -103,7 +205,10 @@ function PaymentResultContent() {
                 <p className="payment-disclaimer">{isDemo
                   ? 'Demo transaction only. No real money was charged. This summary is not a payment receipt.'
                   : 'This confirms the payment received. It is not a tax invoice.'}</p>
-                <button className="payment-print-button" onClick={() => window.print()}>{isDemo ? 'Print demo summary' : 'Print receipt'}</button>
+                <div className="payment-actions">
+                  {isDemo && bookingSummary && <button className="payment-download-button" onClick={downloadDemoSummary}>Download demo summary (PDF)</button>}
+                  <button className="payment-print-button" onClick={() => window.print()}>{isDemo ? 'Print demo summary' : 'Print receipt'}</button>
+                </div>
               </>
             )}
             {payment.status === 'pending' && <p>We have not received verified confirmation yet. This page refreshes automatically; a redirect is not proof of payment.</p>}
@@ -180,6 +285,16 @@ function PaymentResultContent() {
           font-weight: 700;
           cursor: pointer;
         }
+        .payment-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .payment-download-button {
+          padding: 11px 18px;
+          border: 1px solid #64b5f6;
+          border-radius: 8px;
+          background: transparent;
+          color: #90caf9;
+          font-weight: 700;
+          cursor: pointer;
+        }
         .payment-return-link { margin-top: 24px; }
         .payment-return-link a { color: #64b5f6; }
         @media (max-width: 520px) {
@@ -208,7 +323,7 @@ function PaymentResultContent() {
           .payment-detail-list { padding: 0 10px; border-color: #bbb; background: white; }
           .payment-detail-list > div { border-color: #ddd; }
           .payment-disclaimer { border: 1px solid #888; background: white; }
-          .payment-print-button, .payment-return-link { display: none !important; }
+          .payment-actions, .payment-return-link { display: none !important; }
         }
       `}</style>
     </main>
