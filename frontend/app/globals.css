@@ -12,3 +12,59 @@ html, body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background: #0a1628;
 }
+
+@media (max-width: 640px) {
+  .home-nav {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px !important;
+  }
+
+  .home-nav > a h1 {
+    font-size: 17px !important;
+  }
+
+  .home-nav-links {
+    width: 100%;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  .home-nav-links a {
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+
+  .home-nav-links a:last-child {
+    padding: 8px 14px !important;
+  }
+
+  .home-header {
+    padding: 36px 16px 24px !important;
+  }
+
+  .home-header h2 {
+    font-size: 32px !important;
+  }
+
+  .home-search {
+    align-items: stretch !important;
+    flex-direction: column;
+    gap: 10px !important;
+  }
+
+  .home-search input,
+  .home-search select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .home-items {
+    padding: 12px 16px 36px !important;
+  }
+
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+}

@@ -1,4 +1,13 @@
 module.exports = {
+  async redirects() {
+    return [
+      {
+        source: '/dashbord',
+        destination: '/dashboard',
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

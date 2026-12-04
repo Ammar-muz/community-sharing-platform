@@ -55,7 +55,7 @@ export default function Items() {
     }}>
 
       {/* NAVBAR */}
-      <nav style={{
+      <nav className="home-nav" style={{
         background: 'rgba(10,22,40,0.9)',
         backdropFilter: 'blur(20px)',
         borderBottom: '1px solid rgba(100,181,246,0.15)',
@@ -67,7 +67,7 @@ export default function Items() {
           <span style={{fontSize: '28px'}}>🤝</span>
           <h1 style={{color: '#64b5f6', fontSize: '20px', fontWeight: 'bold', margin: 0}}>CommunityShare</h1>
         </Link>
-        <div style={{display: 'flex', gap: '16px', alignItems: 'center'}}>
+        <div className="home-nav-links" style={{display: 'flex', gap: '16px', alignItems: 'center'}}>
           <Link href="/dashboard" style={{color: '#90a4ae', textDecoration: 'none', fontSize: '14px'}}>Dashboard</Link>
           <Link href="/bookings" style={{color: '#90a4ae', textDecoration: 'none', fontSize: '14px'}}>My Bookings</Link>
           <Link href="/auth/login" style={{
@@ -79,7 +79,7 @@ export default function Items() {
       </nav>
 
       {/* HEADER */}
-      <section style={{padding: '50px 40px 30px', textAlign: 'center'}}>
+      <section className="home-header" style={{padding: '50px 40px 30px', textAlign: 'center'}}>
         <h2 style={{color: 'white', fontSize: '40px', fontWeight: 'bold', marginBottom: '12px'}}>
           Browse Items
         </h2>
@@ -88,7 +88,7 @@ export default function Items() {
         </p>
 
         {/* SEARCH AND FILTER */}
-        <div style={{
+        <div className="home-search" style={{
           display: 'flex', gap: '12px', maxWidth: '700px',
           margin: '0 auto', alignItems: 'center'
         }}>
@@ -131,7 +131,7 @@ export default function Items() {
       </section>
 
       {/* ITEMS GRID */}
-      <section style={{padding: '20px 40px 60px'}}>
+      <section className="home-items" style={{padding: '20px 40px 60px'}}>
         {loading ? (
           <div style={{textAlign: 'center', color: '#546e7a', padding: '60px'}}>
             <div style={{fontSize: '48px', marginBottom: '16px'}}>⏳</div>
@@ -144,7 +144,7 @@ export default function Items() {
             <p>Try a different search or category</p>
           </div>
         ) : (
-          <div style={{
+          <div className="home-grid" style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
             gap: '24px', maxWidth: '1200px', margin: '0 auto'
